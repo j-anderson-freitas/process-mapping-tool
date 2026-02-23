@@ -1,0 +1,119 @@
+/* BPMN Grid Layout */
+.bpmn-container {
+    display: grid;
+    /* Columns will be dynamic based on max steps, but we set a default min width */
+    grid-auto-columns: minmax(180px, 1fr); 
+    grid-auto-flow: column;
+    gap: 2rem 4rem; /* Row gap, Column gap */
+    position: relative;
+    padding: 2rem;
+    /* overflow-x: auto;  -- Removed, handled by parent canvas-container */
+    min-width: 100%;
+}
+
+/* Swimlanes (Rows) */
+.lane-row {
+    display: contents; /* Allows children to be part of the main grid */
+}
+
+/* Lane Background */
+.lane-bg {
+    grid-column: 1 / -1;
+    z-index: 0;
+    border-top: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e5e7eb;
+    margin-top: -1rem;
+    margin-bottom: -1rem;
+    padding-top: 1rem;
+    padding-bottom: 1rem; /* Visual padding for the lane */
+}
+
+/* Lane Headers */
+.lane-header {
+    grid-column: 1;
+    position: sticky;
+    left: 0;
+    z-index: 30; /* Above nodes (20) and SVG (15) */
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    padding-right: 1rem;
+    border-right: 2px solid #ddd;
+    margin-left: -2rem; /* Compensate for container padding */
+    padding-left: 2rem;
+}
+
+/* Lane Header Color Specific Backgrounds (ensure they are opaque) */
+.lane-header.text-blue-900 { background-color: #eff6ff; }   /* blue-50 */
+.lane-header.text-green-900 { background-color: #f0fdf4; }  /* green-50 */
+.lane-header.text-orange-900 { background-color: #fffaf0; } /* orange-50 workaround (custom) */
+.lane-header.text-purple-900 { background-color: #faf5ff; } /* purple-50 */
+.lane-header.text-red-900 { background-color: #fef2f2; }    /* red-50 */
+.lane-header.bg-orange-50 { background-color: #fff7ed; }    /* tailwind orange-50 */
+
+/* Nodes */
+.bpmn-node {
+    z-index: 20;
+    position: relative;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.9rem;
+    padding: 1rem;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s;
+    background-color: white;
+    border: 2px solid #3b82f6; /* Default blue-500 */
+}
+
+.bpmn-node:hover {
+    transform: translateY(-2px);
+}
+
+/* Node Types */
+.node-start, .node-end {
+    border-radius: 50%; /* Circle-ish */
+    width: 80px;
+    height: 80px;
+    border-width: 3px;
+    margin: auto;
+}
+
+.node-decision {
+    transform: rotate(45deg);
+    width: 100px;
+    height: 100px;
+    border-color: #f59e0b; /* Amber */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: auto;
+}
+
+.node-decision-content {
+    transform: rotate(-45deg); /* Counter-rotate text */
+}
+
+/* SVG Overlay for Connections */
+#connections-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 15; /* Between background and nodes */
+}
+
+.connection-line {
+    stroke: #6b7280; /* Gray 500 */
+    stroke-width: 2;
+    fill: none;
+}
+
+.arrowhead {
+    fill: #6b7280;
+}

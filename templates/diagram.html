@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block head %}
+<!-- Pass data to JS -->
+<script>
+    const processData = {{ process.diagram_data | tojson | safe }};
+    const processId = "{{ process.id }}";
+    const isAdmin = {{ 'true' if is_admin else 'false' }};
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="flex flex-col h-screen">
+    <!-- Toolbar -->
+    <header class="bg-white border-b px-6 py-4 flex justify-between items-center z-30">
+        <div>
+            <h1 class="text-xl font-bold">{{ process.diagram_data.process_title }}</h1>
+            <p class="text-sm text-gray-500">ID: {{ process.id }}</p>
+        </div>
+        <div class="flex gap-4">
+            {% if is_admin %}
+            <span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-medium">Admin Mode</span>
+            <button onclick="copyLink('share')" class="text-blue-600 hover:text-blue-800 text-sm">Copy Public
+                Link</button>
+            {% else %}
+            <button onclick="toggleSuggestionModal()"
+                class="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700">
+                Suggest Change
+            </button>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Main Canvas -->
+    <div class="flex-1 flex overflow-hidden">
+        <div class="flex-1 overflow-auto bg-gray-50 p-8 relative" id="canvas-container">
+
+            <!-- CSS Grid Container -->
+            <div class="bpmn-container" id="bpmn-grid"
+                style="--total-lanes: {{ process.diagram_data.lanes | length }};">
+
+                <!-- SVG Layer for Arrows (Now inside the grid to scroll with it) -->
+                <svg id="connections-layer">
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" class="arrowhead" />
+                        </marker>
+                    </defs>
+                    <!-- Lines will be injected by JS -->
+                </svg>
+
+                {% for lane in process.diagram_data.lanes %}
+                {% set lane_idx = loop.index %}
+
+                <!-- Lane Background Track -->
+                <div class="lane-bg bg-{{ lane.color_theme }}-50" style="grid-row: {{ lane_idx }};">
+                </div>
+
+                <!-- Lane Header (Sticky Left) -->
+                <div class="lane-header text-{{ lane.color_theme }}-900"
+                    style="grid-row: {{ lane_idx }}; grid-column: 1;">
+                    <div class="w-40 p-4 border-r-2 border-{{ lane.color_theme }}-200 h-full flex items-center">
+                        {{ lane.label }}
+                    </div>
+                </div>
+
+                <!-- Nodes for this Lane -->
+                {% for node in process.diagram_data.nodes %}
+                {% if node.lane_id == lane.id %}
+                <div class="bpmn-node node-{{ node.type }}" id="{{ node.id }}" data-lane="{{ lane.id }}"
+                    style="grid-row: {{ lane_idx }}; grid-column: {{ node.grid_column + 1 }};">
+                    <!-- +1 because col 1 is header -->
+
+                    {% if node.type == 'decision' %}
+                    <div class="node-decision-content text-sm">{{ node.label }}</div>
+                    {% else %}
+                    <span class="text-sm font-medium">{{ node.label }}</span>
+                    {% endif %}
+
+                </div>
+                {% endif %}
+                {% endfor %}
+
+                {% endfor %}
+            </div>
+        </div>
+
+        {% if is_admin and suggestions %}
+        <div class="w-80 bg-white border-l shadow-lg overflow-y-auto p-4 z-40">
+            <h2 class="text-lg font-bold mb-4">Pending Suggestions</h2>
+            {% for suggestion in suggestions %}
+            <div class="mb-4 p-3 border rounded bg-gray-50">
+                <p class="text-xs text-gray-500 mb-2">{{ suggestion.created_at }}</p>
+                <div class="text-sm mb-3 whitespace-pre-wrap">{{ suggestion.suggested_text }}</div>
+                <form action="/api/approve" method="POST">
+                    <input type="hidden" name="process_id" value="{{ process.id }}">
+                    <input type="hidden" name="suggestion_id" value="{{ suggestion.id }}">
+                    <!-- Assuming admin_token is passed via URL query param or we need to grab it from current URL context -->
+                    <input type="hidden" name="admin_token"
+                        value="{{ process.admin_token if process.admin_token else request.view_args['admin_token'] }}">
+                    <button type="submit"
+                        class="w-full bg-green-600 text-white py-1 rounded text-sm hover:bg-green-700">Approve &
+                        Regenerate</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Suggestion Modal -->
+<div id="suggestion-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-lg p-6 w-full max-w-2xl">
+        <h2 class="text-xl font-bold mb-4">Suggest a Change</h2>
+        <p class="text-gray-600 mb-4 text-sm">Edit the description below to correct the process. The owner will review
+            your changes.</p>
+        <form action="/api/suggest" method="POST">
+            <input type="hidden" name="process_id" value="{{ process.id }}">
+            <textarea name="suggested_text" class="w-full h-64 p-3 border rounded font-mono text-sm"
+                required>{{ process.description }}</textarea>
+            <div class="mt-4 flex justify-end gap-2">
+                <button type="button" onclick="toggleSuggestionModal()"
+                    class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded">Cancel</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Submit
+                    Suggestion</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/diagram.js') }}"></script>
+{% endblock %}

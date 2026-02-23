@@ -1,0 +1,103 @@
+{
+    "process_title": "Solicitação de Férias",
+    "lanes": [
+        {
+            "id": "lane_func",
+            "label": "Funcionário",
+            "color_theme": "blue"
+        },
+        {
+            "id": "lane_gest",
+            "label": "Gestor Imediato",
+            "color_theme": "green"
+        },
+        {
+            "id": "lane_rh",
+            "label": "Recursos Humanos",
+            "color_theme": "orange"
+        }
+    ],
+    "nodes": [
+        {
+            "id": "node_1",
+            "lane_id": "lane_func",
+            "type": "start",
+            "label": "Início",
+            "grid_column": 1
+        },
+        {
+            "id": "node_2",
+            "lane_id": "lane_func",
+            "type": "task",
+            "label": "Preencher formulário de férias",
+            "grid_column": 2
+        },
+        {
+            "id": "node_3",
+            "lane_id": "lane_gest",
+            "type": "task",
+            "label": "Avaliar disponibilidade",
+            "grid_column": 3
+        },
+        {
+            "id": "node_4",
+            "lane_id": "lane_gest",
+            "type": "decision",
+            "label": "Aprovado?",
+            "grid_column": 4
+        },
+        {
+            "id": "node_5",
+            "lane_id": "lane_func",
+            "type": "end",
+            "label": "Férias Negadas",
+            "grid_column": 5
+        },
+        {
+            "id": "node_6",
+            "lane_id": "lane_rh",
+            "type": "task",
+            "label": "Emitir recibo e agendar pagamento",
+            "grid_column": 5
+        },
+        {
+            "id": "node_7",
+            "lane_id": "lane_func",
+            "type": "end",
+            "label": "Fim (Férias Agendadas)",
+            "grid_column": 6
+        }
+    ],
+    "edges": [
+        {
+            "from": "node_1",
+            "to": "node_2",
+            "label": null
+        },
+        {
+            "from": "node_2",
+            "to": "node_3",
+            "label": null
+        },
+        {
+            "from": "node_3",
+            "to": "node_4",
+            "label": null
+        },
+        {
+            "from": "node_4",
+            "to": "node_5",
+            "label": "Não"
+        },
+        {
+            "from": "node_4",
+            "to": "node_6",
+            "label": "Sim"
+        },
+        {
+            "from": "node_6",
+            "to": "node_7",
+            "label": null
+        }
+    ]
+}
